@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ThankLoop: never let a donor go unthanked</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,wght@0,400;0,600;1,400&family=DM+Sans:wght@400;500;700&display=swap">
+<style>
+:root{--bg:#f3f7f6;--surface:#fff;--ink:#12363a;--mute:#5a7377;--line:#d3e0de;--gold:#f2b705;--gold-ink:#3a2c00;--late:#b0325a;--ok:#1f7a5a;--paper:#fffdf6;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d2124;--surface:#143036;--ink:#e6f2f0;--mute:#9bb8b6;--line:#26474d;--late:#ff8aa8;--ok:#5fd3a6;--paper:#1b3a40;color-scheme:dark}}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "DM Sans",system-ui,sans-serif}
+.wrap{max-width:960px;margin:0 auto;padding:20px 16px 60px}
+h1,h2,h3{font-family:Newsreader,Georgia,serif;margin:0;font-weight:600;line-height:1.15}
+header{padding:28px 0 8px}
+h1{font-size:clamp(2rem,6vw,3.2rem);max-width:16ch}
+.sub{color:var(--mute);max-width:56ch;margin:10px 0 0}
+.stats{display:flex;gap:10px;flex-wrap:wrap;margin:22px 0}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 16px;min-width:120px}
+.stat b{display:block;font:600 1.6rem Newsreader,Georgia,serif}
+.stat span{color:var(--mute);font-size:.85rem}
+.stat.alert{border-color:var(--late)}
+.stat.alert b{color:var(--late)}
+section{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px;margin:14px 0}
+section>h2{font-size:1.4rem;margin-bottom:4px}
+.hint{color:var(--mute);font-size:.9rem;margin:0 0 12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+label{display:block;font-size:.85rem;font-weight:500}
+input,select,textarea{width:100%;margin-top:4px;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+button{font:inherit;font-weight:500;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:9px 14px;cursor:pointer}
+button.pri{background:var(--gold);border-color:var(--gold);color:var(--gold-ink);font-weight:700}
+button.sm{padding:5px 10px;font-size:.85rem}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px}
+.task{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;border-top:1px solid var(--line);padding:12px 0}
+.task:first-of-type{border-top:0}
+.task .who{font-weight:700}
+.tag{display:inline-block;font-size:.75rem;padding:2px 8px;border-radius:99px;border:1px solid var(--line);color:var(--mute);margin-left:6px}
+.tag.late{color:var(--late);border-color:var(--late)}
+.meta{color:var(--mute);font-size:.88rem}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:560px}
+th,td{text-align:left;padding:8px 6px;border-top:1px solid var(--line);font-size:.92rem}
+.dots{display:flex;gap:5px}
+.dot{width:14px;height:14px;border-radius:50%;border:2px solid var(--line)}
+.dot.done{background:var(--ok);border-color:var(--ok)}
+.dot.due{border-color:var(--late)}
+dialog{border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink);width:min(680px,94vw);padding:18px}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+#letter{min-height:300px;background:var(--paper);font:1.05rem/1.7 Newsreader,Georgia,serif;border-radius:4px}
+.empty{color:var(--mute);padding:14px 0}
+.tools{display:flex;gap:8px;flex-wrap:wrap}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+<h1>ThankLoop</h1>
+<p class="sub">Most first-time donors never give again, and the biggest reason is that nobody thanked them well. ThankLoop turns every gift into a schedule of personal thank-yous, written for you and ready to send.</p>
+</header>
+
+<div class="stats" id="stats"></div>
+
+<section>
+<h2>Today’s gratitude list</h2>
+<p class="hint">Every touch that’s due. Open one, tweak the letter, copy it, then mark it sent.</p>
+<div id="todo"></div>
+</section>
+
+<section>
+<h2>Log a gift</h2>
+<p class="hint">Takes ten seconds. ThankLoop schedules four touches automatically: a thank-you within 2 days, an impact update at 30 days, a story and invitation at 90 days, and an anniversary note at one year.</p>
+<div class="grid">
+<label>Donor name<input id="n" placeholder="Maria Lopez"></label>
+<label>Gift amount ($)<input id="a" type="number" min="1" placeholder="50"></label>
+<label>Gift date<input id="d" type="date"></label>
+<label>Donor type
+<select id="t"><option value="first">First-time donor</option><option value="repeat">Returning donor</option><option value="monthly">Monthly donor</option></select></label>
+</div>
+<div class="row"><button class="pri" id="add">Save gift</button><span class="meta" id="msg" role="status"></span></div>
+</section>
+
+<section>
+<h2>Your organization</h2>
+<p class="hint">These details fill in every letter. Your impact numbers are what make a thank-you feel real.</p>
+<div class="grid">
+<label>Organization name<input id="org" placeholder="Riverside Food Pantry"></label>
+<label>Who signs the letters<input id="sig" placeholder="Dana, Director"></label>
+<label>Cost of one unit of impact ($)<input id="uc" type="number" min="1" placeholder="5"></label>
+<label>What one unit is (singular)<input id="un" placeholder="meal"></label>
+<label>Major donor starts at ($)<input id="mj" type="number" min="1" placeholder="500"></label>
+</div>
+<div class="row tools"><button id="sample">Load sample donors</button><button id="csv">Export CSV</button><button id="clear">Clear all data</button></div>
+</section>
+
+<section>
+<h2>All donors</h2>
+<p class="hint">Green means sent, red means overdue, empty means upcoming. Dots follow the four touches in order.</p>
+<div class="scroll"><table><thead><tr><th>Donor</th><th>Gift</th><th>Date</th><th>Touches</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
+<div id="none" class="empty" hidden>No donors yet. Log a gift above or load the sample donors to see how it works.</div>
+</section>
+</div>
+
+<dialog id="dlg">
+<h3 id="dt"></h3>
+<p class="meta" id="dm"></p>
+<textarea id="letter" aria-label="Letter text" rows="14"></textarea>
+<div class="row"><button class="pri" id="sent">Copy and mark sent</button><button id="cp">Copy only</button><button id="close">Close</button><span class="meta" id="dmsg" role="status"></span></div>
+</dialog>
+
+<script>
+const T=[{k:"thanks",d:0,due:2,l:"Thank-you letter"},{k:"impact",d:30,due:30,l:"Impact update"},{k:"story",d:90,due:90,l:"Story and invitation"},{k:"anniv",d:365,due:365,l:"Anniversary note"}];
+const $=id=>document.getElementById(id);
+let S={org:{},donors:[]};
+try{const r=localStorage.getItem("thankloop");if(r)S=JSON.parse(r)}catch(e){}
+function save(){try{localStorage.setItem("thankloop",JSON.stringify(S))}catch(e){}}
+const iso=d=>{const x=new Date(d);return x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0")};
+const today=()=>iso(new Date());
+const addDays=(s,n)=>{const x=new Date(s+"T12:00:00");x.setDate(x.getDate()+n);return iso(x)};
+const diff=(a,b)=>Math.round((new Date(a+"T12:00:00")-new Date(b+"T12:00:00"))/864e5);
+const money=n=>"$"+Number(n).toLocaleString();
+const fd=s=>new Date(s+"T12:00:00").toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"});
+const first=n=>(n||"friend").trim().split(" ")[0];
+
+function seg(d){const m=+S.org.mj||500;return d.amount>=m?"major":d.type}
+function impact(d){const c=+S.org.uc,u=S.org.un;if(!c||!u)return"";const n=Math.floor(d.amount/c);if(n<1)return"";return n+" "+u+(n===1?"":"s")}
+function letter(d,k){
+ const o=S.org.org||"our organization",sg=S.org.sig||"The team",f=first(d.name),im=impact(d),s=seg(d),amt=money(d.amount);
+ const imLine=im?"Your gift of "+amt+" provides "+im+" for the people we serve.":"Your gift of "+amt+" goes directly to the people we serve.";
+ let b="";
+ if(k==="thanks"){
+  if(s==="monthly")b="Thank you for being one of our monthly donors. Your steady gift of "+amt+" means we can plan ahead instead of hoping for the best. "+imLine+" Month after month, you are the reason we can say yes.";
+  else if(s==="major")b="I wanted to reach out personally to thank you for your extraordinary gift of "+amt+". "+imLine+" Gifts like yours change what we can imagine for this year. I would love to share what it’s making possible; may I call you this week?";
+  else if(s==="repeat")b="Thank you for giving again. Coming back to support us says more than any single gift could. "+imLine+" We don’t take your loyalty for granted.";
+  else b="Thank you for your first gift to "+o+". "+imLine+" You didn’t have to give, and you chose to. That means a great deal to everyone here.";
+ }
+ if(k==="impact")b="A month ago you gave "+amt+", and I wanted you to see where it went. "+(im?"It has helped provide "+im+". ":"")+"Here is one specific thing that happened because of you: [add one real moment from the past 30 days, with a name or detail if you can]. This is what your generosity looks like up close.";
+ if(k==="story")b="I’d like to share a story with you: [add a short story from someone your work has helped]. It’s a story you’re part of. Your gift of "+amt+" three months ago helped make it possible. If you’d like to see our work in person, we’d love to invite you to [event, tour or volunteer day].";
+ if(k==="anniv")b="One year ago today, you made a gift of "+amt+" to "+o+". Since then, [add one number or milestone from the year]. None of it happens without people like you. If you’re able to renew your support this year, you can do so at [your giving link]. Either way, thank you for a year of kindness.";
+ return "Dear "+f+",\n\n"+b+"\n\nWith gratitude,\n"+sg+"\n"+o;
+}
+
+function touches(d){return T.map(t=>{const due=addDays(d.date,t.due),done=!!(d.done&&d.done[t.k]);return{...t,dueDate:due,done,late:!done&&diff(today(),due)>0&&t.k!=="anniv"?true:(!done&&diff(today(),due)>14)}})}
+function pending(){const out=[];S.donors.forEach(d=>touches(d).forEach(t=>{if(!t.done&&diff(today(),t.dueDate)>=0)out.push({d,t,days:diff(today(),t.dueDate)})}));return out.sort((a,b)=>b.days-a.days)}
+
+function esc(s){const e=document.createElement("div");e.textContent=s;return e.innerHTML}
+function render(){
+ const p=pending(),tot=S.donors.reduce((s,d)=>s+d.amount,0),sentN=S.donors.reduce((s,d)=>s+Object.keys(d.done||{}).length,0);
+ const late=p.filter(x=>x.days>0).length;
+ $("stats").innerHTML='<div class="stat"><b>'+S.donors.length+'</b><span>donors</span></div><div class="stat"><b>'+money(tot)+'</b><span>total given</span></div><div class="stat"><b>'+sentN+'</b><span>thank-yous sent</span></div><div class="stat'+(late?" alert":"")+'"><b>'+late+'</b><span>overdue</span></div>';
+ $("todo").innerHTML=p.length?p.map((x,i)=>'<div class="task"><div><span class="who">'+esc(x.d.name)+'</span><span class="tag">'+x.t.l+'</span>'+(x.days>0?'<span class="tag late">'+x.days+' day'+(x.days>1?"s":"")+' overdue</span>':'<span class="tag">due today</span>')+'<div class="meta">'+money(x.d.amount)+' gift on '+fd(x.d.date)+'</div></div><button class="pri sm" data-i="'+x.d.id+'" data-k="'+x.t.k+'">Write it</button></div>').join(""):'<div class="empty">'+(S.donors.length?"Nothing due. Every donor is thanked on time. That’s rare, and it’s how donors stay.":"Your list is empty. Log a gift below and the first thank-you will appear here.")+'</div>';
+ $("none").hidden=S.donors.length>0;
+ $("rows").innerHTML=[...S.donors].sort((a,b)=>b.date.localeCompare(a.date)).map(d=>'<tr><td><b>'+esc(d.name)+'</b><span class="tag">'+({first:"first-time",repeat:"returning",monthly:"monthly"})[d.type]+(seg(d)==="major"?", major":"")+'</span></td><td>'+money(d.amount)+'</td><td>'+fd(d.date)+'</td><td><div class="dots">'+touches(d).map(t=>'<span class="dot '+(t.done?"done":(diff(today(),t.dueDate)>0?"due":""))+'" title="'+t.l+' (due '+fd(t.dueDate)+')"></span>').join("")+'</div></td><td><button class="sm" data-del="'+d.id+'">Remove</button></td></tr>').join("");
+}
+
+let cur=null;
+function openLetter(id,k){const d=S.donors.find(x=>x.id===id);if(!d)return;cur={d,k};const t=T.find(x=>x.k===k);
+ $("dt").textContent=t.l+" for "+d.name;$("dm").textContent=money(d.amount)+" gift on "+fd(d.date)+". Edit anything in brackets before you send.";
+ $("letter").value=letter(d,k);$("dmsg").textContent="";$("dlg").showModal()}
+async function copy(){try{await navigator.clipboard.writeText($("letter").value);return true}catch(e){$("letter").select();try{return document.execCommand("copy")}catch(x){return false}}}
+$("cp").onclick=async()=>{$("dmsg").textContent=(await copy())?"Copied.":"Select the text and copy it manually."};
+$("sent").onclick=async()=>{await copy();cur.d.done=cur.d.done||{};cur.d.done[cur.k]=today();save();$("dlg").close();render()};
+$("close").onclick=()=>$("dlg").close();
+
+document.addEventListener("click",e=>{
+ const b=e.target.closest("button");if(!b)return;
+ if(b.dataset.k)openLetter(b.dataset.i,b.dataset.k);
+ if(b.dataset.del){S.donors=S.donors.filter(x=>x.id!==b.dataset.del);save();render()}
+});
+
+$("add").onclick=()=>{
+ const n=$("n").value.trim(),a=+$("a").value,d=$("d").value||today();
+ if(!n||!(a>0)){$("msg").textContent="Enter a donor name and a gift amount above zero.";return}
+ S.donors.push({id:"d"+Date.now(),name:n,amount:a,date:d,type:$("t").value,done:{}});
+ save();$("n").value="";$("a").value="";$("msg").textContent="Saved. The thank-you is on today’s list.";render()};
+
+["org","sig","uc","un","mj"].forEach(k=>{const el=$(k);el.value=S.org[k]||"";el.oninput=()=>{S.org[k]=el.value;save();render()}});
+$("d").value=today();
+
+$("sample").onclick=()=>{
+ const mk=(n,a,ago,t)=>({id:"s"+Math.random().toString(36).slice(2,8),name:n,amount:a,date:addDays(today(),-ago),type:t,done:{}});
+ S.org={org:"Riverside Food Pantry",sig:"Dana Reyes, Director",uc:"5",un:"meal",mj:"500"};
+ ["org","sig","uc","un","mj"].forEach(k=>$(k).value=S.org[k]);
+ S.donors=[mk("Maria Lopez",50,5,"first"),mk("James Carter",1000,1,"first"),mk("Priya Nair",25,34,"monthly"),mk("Tom Becker",120,95,"repeat"),mk("Alex Kim",75,366,"repeat")];
+ S.donors[3].done.thanks=addDays(today(),-93);S.donors[2].done.thanks=addDays(today(),-32);
+ save();render()};
+$("clear").onclick=()=>{if(confirm("Delete all donors and settings from this browser?")){S={org:{},donors:[]};["org","sig","uc","un","mj"].forEach(k=>$(k).value="");save();render()}};
+$("csv").onclick=()=>{
+ const q=v=>'"'+String(v).replace(/"/g,'""')+'"';
+ const rows=[["name","amount","date","type","thanks_sent","impact_sent","story_sent","anniversary_sent"]].concat(S.donors.map(d=>[d.name,d.amount,d.date,d.type,d.done.thanks||"",d.done.impact||"",d.done.story||"",d.done.anniv||""]));
+ const u=URL.createObjectURL(new Blob([rows.map(r=>r.map(q).join(",")).join("\n")],{type:"text/csv"}));
+ const a=document.createElement("a");a.href=u;a.download="thankloop-donors.csv";a.click()};
+render();
+</script>
+</body>
+</html>
